@@ -1,0 +1,219 @@
+@page "/unidades"
+@using System.Text.Json
+@using System.Text.Json.Serialization
+@using EventDrive.UnidadesService.Models
+@inject IHttpClientFactory HttpClientFactory
+@inject ISnackbar Snackbar
+@rendermode InteractiveServer
+
+<MudContainer MaxWidth="MaxWidth.Large" Class="py-8">
+    <MudStack Row="true" Spacing="3" Class="mb-6" AlignItems="AlignItems.Center">
+        <MudStack Spacing="0" Style="flex: 1;">
+            <MudText Typo="Typo.h3" Class="d-flex align-items-center gap-2">
+                <MudIcon Icon="@Icons.Material.Filled.Collections" Size="Size.Large" />
+                Unidades
+            </MudText>
+        </MudStack>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add" Size="Size.Large" @onclick="AbrirModalNovaUnidade">
+            Nova Unidade
+        </MudButton>
+    </MudStack>
+
+    @if (loading)
+    {
+        <MudCard Class="mt-4">
+            <MudCardContent>
+                <MudStack AlignItems="AlignItems.Center" Spacing="3" Class="py-8">
+                    <MudProgressCircular Color="Color.Primary" Indeterminate="true" Size="Size.Large" />
+                    <MudText Typo="Typo.body1">Carregando unidades...</MudText>
+                </MudStack>
+            </MudCardContent>
+        </MudCard>
+    }
+    else if (unidades == null || !unidades.Any())
+    {
+        <MudAlert Severity="Severity.Info" Class="mt-4">
+            <div Class="d-flex align-items-center gap-2">
+                <MudIcon Icon="@Icons.Material.Filled.Info" />
+                <MudStack Spacing="0">
+                    <MudText>Nenhuma unidade encontrada.</MudText>
+                    <MudButton Color="Color.Primary" Variant="Variant.Text" Size="Size.Small" @onclick="AbrirModalNovaUnidade">
+                        Criar a primeira unidade
+                    </MudButton>
+                </MudStack>
+            </div>
+        </MudAlert>
+    }
+    else
+    {
+        <MudDataGrid Items="@unidades" Hover="true" Dense="true" Striped="true" Class="mt-4">
+            <Columns>
+                <PropertyColumn Property="x => x.Nome" Title="Nome" />
+                <PropertyColumn Property="x => x.Status" Title="Status">
+                    <CellTemplate Context="cellContext">
+                        <MudChip Color="@GetStatusColor(cellContext.Item.Status.ToString())" Size="Size.Small" Label="true">
+                            @cellContext.Item.Status
+                        </MudChip>
+                    </CellTemplate>
+                </PropertyColumn>
+                <TemplateColumn Title="Ações">
+                    <CellTemplate Context="cellContext">
+                        <MudButton 
+                            Variant="Variant.Text" 
+                            Color="Color.Primary" 
+                            StartIcon="@Icons.Material.Filled.Edit" 
+                            Size="Size.Small"
+                            @onclick="() => EditarUnidade(cellContext.Item)"
+                            Disabled="@carregando">
+                            Editar
+                        </MudButton>
+                    </CellTemplate>
+                </TemplateColumn>
+            </Columns>
+        </MudDataGrid>
+    }
+</MudContainer>
+
+<MudDialog @bind-IsVisible="modalAberta" Options="new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Small, FullWidth = true }">
+    <TitleContent>
+        <MudText Typo="Typo.h6">@(editandoId == null ? "Nova Unidade" : "Editar Unidade")</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudStack Spacing="3">
+            <MudTextField 
+                @bind-Value="novoNome" 
+                Label="Nome da Unidade" 
+                Placeholder="Digite o nome da unidade"
+                Variant="Variant.Outlined"
+                FullWidth="true"
+                Immediate="true" />
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton @onclick="FecharModal">Cancelar</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" @onclick="SalvarUnidade" Disabled="@(string.IsNullOrWhiteSpace(novoNome) || carregando)">
+            @if (carregando)
+            {
+                <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="me-2" />
+            }
+            Salvar
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private List<UnidadesViewModel> unidades = new();
+    private bool loading = true;
+    private bool carregando = false;
+    private bool modalAberta = false;
+    
+    private string novoNome = "";
+    private Guid? editandoId = null;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CarregarUnidades();
+    }
+
+    private async Task CarregarUnidades()
+    {
+        try
+        {
+            loading = true;
+            var client = HttpClientFactory.CreateClient("ApiClient");
+            var response = await client.GetAsync("/api/unidades");
+            response.EnsureSuccessStatusCode();
+            var content = await response.Content.ReadAsStringAsync();
+            unidades = JsonSerializer.Deserialize<List<UnidadesViewModel>>(content, new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Erro ao carregar unidades: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private void AbrirModalNovaUnidade()
+    {
+        editandoId = null;
+        novoNome = "";
+        modalAberta = true;
+    }
+
+    private void EditarUnidade(UnidadesViewModel unidade)
+    {
+        editandoId = unidade.IdUnidade;
+        novoNome = unidade.Nome ?? "";
+        modalAberta = true;
+    }
+
+    private void FecharModal()
+    {
+        novoNome = "";
+        editandoId = null;
+        modalAberta = false;
+    }
+
+    private async Task SalvarUnidade()
+    {
+        try
+        {
+            carregando = true;
+            var http = HttpClientFactory.CreateClient("ApiClient");
+
+            if (editandoId == null)
+            {
+                var dto = new { Nome = novoNome };
+                var response = await http.PostAsJsonAsync("/api/unidades", dto);
+                response.EnsureSuccessStatusCode();
+                Snackbar.Add("Unidade criada com sucesso!", Severity.Success);
+            }
+            else
+            {
+                var dto = new { Nome = novoNome, Preco = 0m };
+                var response = await http.PostAsJsonAsync($"/api/unidades/{editandoId}/update", dto);
+                var content = await response.Content.ReadAsStringAsync();
+
+                if(!response.IsSuccessStatusCode)
+                {
+                    Snackbar.Add($"Erro ao atualizar unidade: {content}", Severity.Error);
+                    return;
+                };
+
+                Snackbar.Add("Unidade atualizada com sucesso!", Severity.Success);
+            }
+
+            FecharModal();
+            await CarregarUnidades();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Erro ao salvar unidade: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            carregando = false;
+        }
+    }
+
+    private Color GetStatusColor(string status) => status?.ToLower() switch
+    {
+        "ativo" => Color.Success,
+        "inativo" => Color.Default,
+        "disponível" => Color.Info,
+        "vendido" => Color.Error,
+        _ => Color.Default
+    };
+
+    public class UnidadesViewModel
+    {
+        public Guid IdUnidade { get; set; }
+
+        public string? Nome { get; set; }
+
+        public UnidadeStatus Status { get; set; }
+    }
+}

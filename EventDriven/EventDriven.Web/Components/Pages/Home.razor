@@ -1,0 +1,86 @@
+@page "/"
+@rendermode RenderMode.InteractiveServer
+
+<PageTitle>EventDriven - Home</PageTitle>
+
+<MudContainer MaxWidth="MaxWidth.Large" Class="py-12">
+    <MudGrid Spacing="6" Class="align-items-stretch">
+        <MudItem xs="12" md="6" Class="d-flex align-items-center">
+            <MudStack Spacing="4" Style="width: 100%;">
+                <div>
+                    <MudText Typo="Typo.h2" Class="d-flex align-items-center gap-2 font-weight-bold">
+                        <MudIcon Icon="@Icons.Material.Filled.Bolt" Size="Size.Large" Color="Color.Primary" />
+                        EventDriven
+                    </MudText>
+                </div>
+                <MudText Typo="Typo.h5" Color="Color.Tertiary">
+                    Sistema moderno de gerenciamento de eventos com sincronização em tempo real.
+                </MudText>
+                <MudText Typo="Typo.body1" Color="Color.Tertiary">
+                    Gerencie suas unidades e produtos de forma eficiente com nossa plataforma robusta e intuitiva.
+                </MudText>
+                <MudStack Row="true" Spacing="2">
+                    <MudButton 
+                        Variant="Variant.Filled" 
+                        Color="Color.Primary" 
+                        Size="Size.Large"
+                        StartIcon="@Icons.Material.Filled.ShoppingCart"
+                        Href="produtos">
+                        Ver Produtos
+                    </MudButton>
+                    <MudButton 
+                        Variant="Variant.Outlined" 
+                        Color="Color.Primary" 
+                        Size="Size.Large"
+                        StartIcon="@Icons.Material.Filled.Collections"
+                        Href="unidades">
+                        Ver Unidades
+                    </MudButton>
+                </MudStack>
+            </MudStack>
+        </MudItem>
+        <MudItem xs="12" md="6">
+            <MudStack Spacing="3" Style="height: 100%;">
+                <MudGrid Spacing="2">
+                    <MudItem xs="12" sm="6">
+                        <MudCard Class="h-100 mud-elevation-2">
+                            <MudCardContent>
+                                <MudStack AlignItems="AlignItems.Center" Spacing="2" Class="text-center">
+                                    <MudIcon Icon="@Icons.Material.Filled.ShoppingCart" Size="Size.Large" Color="Color.Primary" />
+                                    <MudText Typo="Typo.h6">Produtos</MudText>
+                                    <MudText Typo="Typo.caption" Color="Color.Tertiary">
+                                        Gerencie seu catálogo de produtos
+                                    </MudText>
+                                </MudStack>
+                            </MudCardContent>
+                        </MudCard>
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <MudCard Class="h-100 mud-elevation-2">
+                            <MudCardContent>
+                                <MudStack AlignItems="AlignItems.Center" Spacing="2" Class="text-center">
+                                    <MudIcon Icon="@Icons.Material.Filled.Collections" Size="Size.Large" Color="Color.Success" />
+                                    <MudText Typo="Typo.h6">Unidades</MudText>
+                                    <MudText Typo="Typo.caption" Color="Color.Tertiary">
+                                        Controle suas unidades
+                                    </MudText>
+                                </MudStack>
+                            </MudCardContent>
+                        </MudCard>
+                    </MudItem>
+                </MudGrid>
+                <MudCard Class="mud-elevation-2">
+                    <MudCardContent>
+                        <MudStack AlignItems="AlignItems.Center" Spacing="2" Class="text-center py-2">
+                            <MudIcon Icon="@Icons.Material.Filled.Bolt" Size="Size.Large" Color="Color.Warning" />
+                            <MudText Typo="Typo.h6">Tempo Real</MudText>
+                            <MudText Typo="Typo.caption" Color="Color.Tertiary">
+                                Sincronização instantânea de eventos
+                            </MudText>
+                        </MudStack>
+                    </MudCardContent>
+                </MudCard>
+            </MudStack>
+        </MudItem>
+    </MudGrid>
+</MudContainer>

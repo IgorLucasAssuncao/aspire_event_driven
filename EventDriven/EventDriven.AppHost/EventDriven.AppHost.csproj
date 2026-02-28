@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <Sdk Name="Aspire.AppHost.Sdk" Version="9.5.0" />
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <UserSecretsId>3e4ccf07-2e4c-471b-9d47-b0d7c3f7faa1</UserSecretsId>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\EventDrive.UnidadesService\EventDriven.UnidadesService.csproj" />
+    <ProjectReference Include="..\EventDriven.ApiService\EventDriven.BFF.csproj" />
+    <ProjectReference Include="..\EventDriven.ProdutosService\EventDriven.ProdutosService.csproj" />
+    <ProjectReference Include="..\EventDriven.Web\EventDriven.Client.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.AppHost" Version="13.1.0" />
+    <PackageReference Include="Aspire.Hosting.RabbitMQ" Version="13.1.0" />
+    <PackageReference Include="MudBlazor" Version="8.15.0" />
+  </ItemGroup>
+
+</Project>

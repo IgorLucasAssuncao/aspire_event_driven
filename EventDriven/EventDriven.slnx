@@ -1,0 +1,9 @@
+<Solution>
+  <Project Path="EventDrive.UnidadesService/EventDriven.UnidadesService.csproj" />
+  <Project Path="EventDriven.ApiService/EventDriven.BFF.csproj" />
+  <Project Path="EventDriven.AppHost/EventDriven.AppHost.csproj" />
+  <Project Path="EventDriven.ProdutosService/EventDriven.ProdutosService.csproj" Id="5f9d87e5-b096-4e8e-a602-d4deaa83790d" />
+  <Project Path="EventDriven.ServiceDefaults/EventDriven.ServiceDefaults.csproj" />
+  <Project Path="EventDriven.Shared/EventDriven.Shared.csproj" Id="96fce4bb-6a52-4562-be79-2ad42df3ab1c" />
+  <Project Path="EventDriven.Web/EventDriven.Client.csproj" />
+</Solution>

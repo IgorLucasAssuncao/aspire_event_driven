@@ -1,0 +1,270 @@
+@page "/produtos"
+@using System.Text.Json
+@using System.Text.Json.Serialization
+@using EventDrive.UnidadesService.Models
+@using EventDriven.Shared.DTOs
+@inject IHttpClientFactory HttpClientFactory
+@inject ISnackbar Snackbar
+@rendermode InteractiveServer
+
+<MudContainer MaxWidth="MaxWidth.Large" Class="py-8">
+    <MudText Typo="Typo.h3" Class="d-flex align-items-center gap-2 mb-6">
+        <MudIcon Icon="@Icons.Material.Filled.ShoppingCart" Size="Size.Large" />
+        Produtos
+    </MudText>
+
+    @if (loading)
+    {
+        <MudCard Class="mt-4">
+            <MudCardContent>
+                <MudStack AlignItems="AlignItems.Center" Spacing="3" Class="py-8">
+                    <MudProgressCircular Color="Color.Primary" Indeterminate="true" Size="Size.Large" />
+                    <MudText Typo="Typo.body1">Carregando produtos...</MudText>
+                </MudStack>
+            </MudCardContent>
+        </MudCard>
+    }
+    else if (produtos == null || !produtos.Any())
+    {
+        <MudAlert Severity="Severity.Info" Class="mt-4">
+            <MudStack Spacing="0">
+                <MudText>Nenhum produto encontrado.</MudText>
+            </MudStack>
+        </MudAlert>
+    }
+    else
+    {
+        <MudGrid Class="mt-4">
+            @foreach (var produto in produtos)
+            {
+                <MudItem xs="12" sm="6" md="4">
+                    <MudCard Elevation="2" Class="h-100 d-flex flex-column">
+                        <MudCardContent Class="flex-grow-1">
+                            <MudStack Spacing="3">
+                                <!-- Nome -->
+                                <div>
+                                    <MudText Typo="Typo.h6" Class="font-weight-bold">
+                                        @produto.Nome
+                                    </MudText>
+                                </div>
+
+                                <!-- Divisor -->
+                                <MudDivider />
+
+                                <!-- ID -->
+                                <MudStack Spacing="1">
+                                    <MudText Typo="Typo.caption" Color="Color.Tertiary" Class="font-weight-bold">
+                                        ID
+                                    </MudText>
+                                    <MudText Typo="Typo.body2" Class="font-monospace">
+                                        @produto.IdUnidade.ToString()...
+                                    </MudText>
+                                </MudStack>
+
+                                <!-- Status e Preço em linha -->
+                                <MudGrid Spacing="2">
+                                    <MudItem xs="6">
+                                        <MudStack Spacing="1">
+                                            <MudText Typo="Typo.caption" Color="Color.Tertiary" Class="font-weight-bold">
+                                                Status
+                                            </MudText>
+                                            <MudChip Color="@GetStatusColor(produto.Status.ToString())" Label="true" Size="Size.Small" Class="mud-chip-text-default">
+                                                @produto.Status
+                                            </MudChip>
+                                        </MudStack>
+                                    </MudItem>
+                                    <MudItem xs="6">
+                                        <MudStack Spacing="1">
+                                            <MudText Typo="Typo.caption" Color="Color.Tertiary" Class="font-weight-bold">
+                                                Preço
+                                            </MudText>
+                                            <MudText Typo="Typo.body2" Class="font-weight-bold">
+                                                @(produto.Preco.HasValue ? produto.Preco.Value.ToString("C") : "Sem preço")
+                                            </MudText>
+                                        </MudStack>
+                                    </MudItem>
+                                </MudGrid>
+                            </MudStack>
+                        </MudCardContent>
+                        <MudDivider />
+                        <MudCardActions>
+                            <MudStack Row="true" Spacing="1" Style="width: 100%;">
+                                <MudButton 
+                                    Variant="Variant.Filled" 
+                                    Color="Color.Warning" 
+                                    StartIcon="@Icons.Material.Filled.LocalOffer"
+                                    Size="Size.Small"
+                                    FullWidth="true"
+                                    @onclick="() => AbrirModalPrecificar(produto.IdUnidade)"
+                                    Disabled="@(carregando.Contains(produto.IdUnidade))">
+                                    Precificar
+                                </MudButton>
+                                <MudButton 
+                                    Variant="Variant.Filled" 
+                                    Color="Color.Success" 
+                                    StartIcon="@Icons.Material.Filled.CheckCircle"
+                                    Size="Size.Small"
+                                    FullWidth="true"
+                                    @onclick="() => Vender(produto.IdUnidade)"
+                                    Disabled="@(carregando.Contains(produto.IdUnidade))">
+                                    Vender
+                                </MudButton>
+                            </MudStack>
+                        </MudCardActions>
+                    </MudCard>
+                </MudItem>
+            }
+        </MudGrid>
+    }
+</MudContainer>
+
+<!-- Modal Precificar -->
+<MudDialog @bind-IsVisible="modalPrecificarAberta" Options="new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Small, FullWidth = true }">
+    <TitleContent>
+        <MudText Typo="Typo.h6">Precificar Unidade</MudText>
+    </TitleContent>
+    <DialogContent>
+        <MudStack Spacing="3">
+            <MudText Typo="Typo.body2" Color="Color.Tertiary">
+                Digite o preço desejado para esta unidade:
+            </MudText>
+            <MudNumericField 
+                @bind-Value="precoPrecificacao" 
+                Label="Preço" 
+                Variant="Variant.Outlined"
+                HideSpinButtons="true"
+                Format="C"
+                Min="0"
+                FullWidth="true"
+                AutoFocus="true" />
+        </MudStack>
+    </DialogContent>
+    <DialogActions>
+        <MudButton @onclick="FecharModalPrecificar">Cancelar</MudButton>
+        <MudButton Color="Color.Warning" Variant="Variant.Filled" @onclick="ConfirmarPrecificar" Disabled="@(precoPrecificacao <= 0 || carregandoPrecificacao)">
+            @if (carregandoPrecificacao)
+            {
+                <MudProgressCircular Size="Size.Small" Indeterminate="true" Class="me-2" />
+            }
+            Confirmar
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private List<UnidadePreco> produtos = new();
+    private List<Guid> carregando = new();
+    private bool loading = true;
+    private bool modalPrecificarAberta = false;
+    private bool carregandoPrecificacao = false;
+    private Guid idPrecificacao = Guid.Empty;
+    private decimal precoPrecificacao = 0;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CarregarProdutos();
+    }
+
+    private async Task CarregarProdutos()
+    {
+        try
+        {
+            loading = true;
+            var http = HttpClientFactory.CreateClient("ApiClient");
+            var response = await http.GetAsync("/api/produtos");
+            response.EnsureSuccessStatusCode();
+            var content = await response.Content.ReadAsStringAsync();
+            produtos = JsonSerializer.Deserialize<List<UnidadePreco>>(content, new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Erro ao carregar produtos: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private void AbrirModalPrecificar(Guid id)
+    {
+        idPrecificacao = id;
+        precoPrecificacao = 0;
+        modalPrecificarAberta = true;
+    }
+
+    private void FecharModalPrecificar()
+    {
+        modalPrecificarAberta = false;
+        idPrecificacao = Guid.Empty;
+        precoPrecificacao = 0;
+    }
+
+    private async Task ConfirmarPrecificar()
+    {
+        try
+        {
+            carregandoPrecificacao = true;
+            var http = HttpClientFactory.CreateClient("ApiClient");
+            var dto = new PrecificarUnidadeDTO() { Preco = precoPrecificacao };
+            var response = await http.PostAsJsonAsync($"/api/produtos/{idPrecificacao}/precificar", dto);
+            response.EnsureSuccessStatusCode();
+            
+            Snackbar.Add($"Unidade precificada com sucesso! Preço: {precoPrecificacao:C}", Severity.Success);
+            FecharModalPrecificar();
+            await CarregarProdutos();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Erro ao precificar: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            carregandoPrecificacao = false;
+        }
+    }
+
+    private async Task Vender(Guid id)
+    {
+        try
+        {
+            carregando.Add(id);
+            var http = HttpClientFactory.CreateClient("ApiClient");
+            var response = await http.PostAsJsonAsync($"/api/produtos/{id}/comprar", (object?)null);
+            response.EnsureSuccessStatusCode();
+            
+            Snackbar.Add("Unidade vendida com sucesso!", Severity.Success);
+            await CarregarProdutos();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"Erro ao vender: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            carregando.Remove(id);
+        }
+    }
+
+    private Color GetStatusColor(string? status) => status?.ToLower() switch
+    {
+        "ativo" => Color.Success,
+        "inativo" => Color.Default,
+        "disponível" => Color.Info,
+        "vendido" => Color.Error,
+        "precificado" => Color.Warning,
+        _ => Color.Default
+    };
+
+    public class UnidadePreco
+    {
+        public Guid IdUnidade { get; set; }
+
+        public string? Nome { get; set; }
+
+        public UnidadeStatus Status { get; set; }
+
+        public decimal? Preco { get; set; }
+    }
+}
+

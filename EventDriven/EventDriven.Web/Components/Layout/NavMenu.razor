@@ -1,0 +1,29 @@
+<MudStack Row="true" Class="px-4" AlignItems="AlignItems.Center" Spacing="1">
+    <MudIcon Icon="@Icons.Material.Filled.Bolt" Size="Size.Large" Color="Color.Warning" />
+    <MudText Typo="Typo.h6" Class="font-weight-bold">EventDriven</MudText>
+    <MudSpacer />
+    <MudStack Row="true" Spacing="0" AlignItems="AlignItems.Center">
+        <MudNavLink Href="/" Match="NavLinkMatch.All" Class="nav-link-custom">
+            <MudIcon Icon="@Icons.Material.Filled.Home" Size="Size.Small" />
+            Home
+        </MudNavLink>
+        <MudNavLink Href="/produtos" Class="nav-link-custom">
+            <MudIcon Icon="@Icons.Material.Filled.ShoppingCart" Size="Size.Small" />
+            Produtos
+        </MudNavLink>
+        <MudNavLink Href="/unidades" Class="nav-link-custom">
+            <MudIcon Icon="@Icons.Material.Filled.Collections" Size="Size.Small" />
+            Unidades
+        </MudNavLink>
+    </MudStack>
+</MudStack>
+
+<style>
+    :deep .nav-link-custom {
+        display: inline-flex !important;
+        align-items: center;
+        gap: 0.25rem;
+        padding: 0.5rem 1rem !important;
+        white-space: nowrap;
+    }
+</style>
